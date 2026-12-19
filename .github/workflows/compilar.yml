@@ -1,0 +1,65 @@
+name: Compilar SEFEL portátil Windows x64
+
+on:
+  push:
+    branches: [sefel-distribucion-windows-316]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Obtener las fuentes de distribución
+        uses: actions/checkout@v4
+      - name: Preparar Python x64 solo para la compilación
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: Extraer el código
+        shell: pwsh
+        run: |
+          Expand-Archive -LiteralPath fuentes_sefel_316.zip -DestinationPath .
+      - name: Instalar dependencias bloqueadas en el equipo de compilación
+        shell: pwsh
+        working-directory: Control_de_presupuestos
+        run: |
+          python -m venv .venv
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m pip --isolated install --index-url https://pypi.org/simple --only-binary=:all: --require-hashes --no-cache-dir -r requirements-windows.lock
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m pip check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Probar conexiones, copias y distribución
+        shell: pwsh
+        working-directory: Control_de_presupuestos
+        run: |
+          .\.venv\Scripts\python.exe -m unittest -v probar_distribucion_portatil probar_sesion_gui probar_respaldos_gui probar_respaldo_sin_base probar_conexion_inicio
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Crear ZIP portátil con intérprete y dependencias
+        shell: pwsh
+        working-directory: Control_de_presupuestos
+        run: |
+          .\.venv\Scripts\python.exe herramientas\crear_distribucion.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verificar el ZIP de entrega
+        shell: pwsh
+        working-directory: Control_de_presupuestos
+        run: |
+          $zip = 'dist/SEFEL_3.1.6_Portatil_Windows_x64.zip'
+          if (-not (Test-Path -LiteralPath $zip)) { throw 'No se generó el ZIP portátil' }
+          python -m zipfile -t $zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-FileHash -Algorithm SHA256 $zip
+      - name: Guardar aplicación lista para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: SEFEL_3.1.6_Portatil_Windows_x64
+          path: Control_de_presupuestos/dist/SEFEL_3.1.6_Portatil_Windows_x64.zip
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
