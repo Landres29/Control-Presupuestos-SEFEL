@@ -55,6 +55,16 @@ jobs:
           python -m zipfile -t $zip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Get-FileHash -Algorithm SHA256 $zip
+      - name: Probar distribución extraída y ambos roles con HTTPS
+        shell: pwsh
+        run: |
+          Expand-Archive -LiteralPath Control_de_presupuestos/dist/SEFEL_3.1.6_Portatil_Windows_x64.zip -DestinationPath prueba-portatil
+          .\prueba-portatil\SEFEL\.venv\Scripts\python.exe probar_portatil_real.py
+          if ($LASTEXITCODE) {
+            Get-Content prueba-portatil/SEFEL/servidor_inicio.log -ErrorAction SilentlyContinue
+            Get-Content prueba-portatil/SEFEL/servidor_consola.log -ErrorAction SilentlyContinue
+            exit 1
+          }
       - name: Guardar aplicación lista para descargar
         uses: actions/upload-artifact@v4
         with:
