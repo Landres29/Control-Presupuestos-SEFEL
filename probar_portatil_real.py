@@ -6,9 +6,11 @@ import tempfile
 
 raiz = Path(sys.executable).resolve().parent.parent.parent
 assert (raiz / "SEFEL.exe").is_file()
-from sesion_gui import construir_entorno, ServidorPropio
+from sesion_gui import ServidorPropio
+from configuracion_inicio import leer, preparar
 from conexion_inicio import esperar_conexion
-env = construir_entorno(raiz, "servidor")
+modo, env = preparar(raiz, leer(raiz))
+assert modo == "servidor" and env["SEFEL_INICIO_AUTOMATICO"] == "1"
 os.environ.update(env)
 from sefel import cliente_api as api
 from respaldos import verificar_integridad

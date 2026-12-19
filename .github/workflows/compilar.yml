@@ -38,7 +38,7 @@ jobs:
         shell: pwsh
         working-directory: Control_de_presupuestos
         run: |
-          .\.venv\Scripts\python.exe -m unittest -v probar_distribucion_portatil probar_sesion_gui probar_respaldos_gui probar_respaldo_sin_base probar_conexion_inicio
+          .\.venv\Scripts\python.exe -m unittest -v probar_inicio_automatico probar_distribucion_portatil probar_sesion_gui probar_respaldos_gui probar_respaldo_sin_base probar_conexion_inicio
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Crear ZIP portátil con intérprete y dependencias
         shell: pwsh
