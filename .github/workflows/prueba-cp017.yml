@@ -1,0 +1,54 @@
+name: CP-017 - Prueba de recuperación Windows
+
+on:
+  push:
+    branches: [sefel-prueba-cp017-windows]
+    paths:
+      - '.github/workflows/prueba-cp017.yml'
+      - 'prueba_cp017_windows.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cp017:
+    name: Restaurar respaldo cifrado con datos ficticios
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Obtener fuentes
+        uses: actions/checkout@v4
+      - name: Preparar Python 3.13 x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: Extraer fuentes distribuidas
+        shell: pwsh
+        run: Expand-Archive -LiteralPath fuentes_sefel_316.zip -DestinationPath .
+      - name: Preparar dependencias verificadas
+        shell: pwsh
+        run: |
+          python -m venv .venv-cp017
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv-cp017\Scripts\python.exe -m pip --isolated install --index-url https://pypi.org/simple --only-binary=:all: --require-hashes --no-cache-dir -r Control_de_presupuestos/requirements-windows.lock
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv-cp017\Scripts\python.exe -m pip check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Ejecutar CP-017 en Windows
+        shell: pwsh
+        run: |
+          .\.venv-cp017\Scripts\python.exe prueba_cp017_windows.py Control_de_presupuestos 2>&1 | Tee-Object -FilePath CP017_resultado_windows.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Guardar resultado real
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CP017_resultado_windows
+          path: CP017_resultado_windows.txt
+          if-no-files-found: warn
+          retention-days: 30
